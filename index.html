@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>杭菊農場｜田間管理紀錄</title>
+    <title>aaaaa｜田間管理紀錄</title>
     <style>
         body { font-family: "Helvetica Neue", Helvetica, Arial, "微軟正黑體", sans-serif; background-color: #f4f7f6; color: #222; margin: 0; padding: 0; }
         header { background-color: #00796b; color: white; padding: 24px 16px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.15); }
@@ -17,50 +17,69 @@
         .label { font-weight: bold; color: #555; margin-right: 8px; }
         .tag { display: inline-block; background-color: #e3f2fd; color: #00695c; padding: 6px 12px; border-radius: 8px; font-size: 16px; margin: 4px 8px 4px 0; border: 1px solid #b2dfdb; }
         .materials .tag { background-color: #fff3e0; color: #e65100; border-color: #ffe0b2; }
-        .notes { background-color: #f5f5f5; padding: 12px; border-radius: 8px; font-size: 18px; color: #424242; margin-top: 12px; border-left: 4px solid #9e9e9e; }
+        .notes { background-color: #f5f5f5; padding: 12px; border-radius: 8px; font-size: 18px; color: #424242; margin-top: 12px; border-left: 4px solid #9e9e9e; white-space: pre-wrap; }
         img.photo { width: 100%; max-height: 500px; object-fit: contain; background-color: #fafafa; border-radius: 12px; margin-top: 16px; border: 1px solid #ddd; }
         .status { text-align: center; font-size: 22px; font-weight: bold; padding: 40px; color: #666; }
         .empty { text-align: center; padding: 40px; font-size: 20px; color: #888; }
     </style>
 </head>
 <body>
-    <header><h1>🌿 杭菊農場</h1><p class="subtitle">透明、安心的田間管理紀錄</p></header>
+    <header><h1>🌿 aaaaa</h1><p class="subtitle">透明、安心的田間管理紀錄</p></header>
     <div class="container" id="records-container"><div class="status">🔄 正在載入履歷資料中，請稍候...</div></div>
     <script>
+        // 所有來自資料的文字都要先逸出，避免備註裡的 < > & 破壞版面
+        function esc(value) {
+            return String(value === null || value === undefined ? "" : value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         async function loadRecords() {
             const container = document.getElementById('records-container');
             try {
                 const response = await fetch('data.json?t=' + new Date().getTime());
                 if (!response.ok) throw new Error('無法讀取資料');
                 let records = await response.json();
-                if (!records || records.length === 0) {
+                if (!Array.isArray(records) || records.length === 0) {
                     container.innerHTML = '<div class="empty">目前還沒有發布任何紀錄喔！</div>';
                     return;
                 }
                 records.sort((a, b) => new Date(b.date) - new Date(a.date));
-                container.innerHTML = ''; 
+                container.innerHTML = '';
                 records.forEach(record => {
                     const card = document.createElement('div');
                     card.className = 'card';
-                    let workItemsHtml = record.work_items && record.work_items.length > 0 ? record.work_items.map(item => `<span class="tag">🛠️ ${item}</span>`).join('') : '無';
-                    let materialsHtml = record.materials && record.materials.length > 0 ? record.materials.map(m => `<span class="tag">🧪 ${m}</span>`).join('') : '<span style="color:#999; font-size: 16px;">無使用資材</span>';
-                    let photoHtml = record.photo_url ? `<img src="${record.photo_url}" alt="田間紀錄照片" class="photo" loading="lazy">` : '';
-                    let notesHtml = record.notes && record.notes.trim() !== '' ? `<div class="notes">📝 備註：${record.notes}</div>` : '';
+                    const workItems = Array.isArray(record.work_items) ? record.work_items : [];
+                    const materials = Array.isArray(record.materials) ? record.materials : [];
+                    const workItemsHtml = workItems.length > 0
+                        ? workItems.map(item => `<span class="tag">🛠️ ${esc(item)}</span>`).join('')
+                        : '無';
+                    const materialsHtml = materials.length > 0
+                        ? materials.map(m => `<span class="tag">🧪 ${esc(m)}</span>`).join('')
+                        : '<span style="color:#555; font-size: 18px;">無使用資材</span>';
+                    let photoHtml = '';
+                    if (typeof record.photo_url === 'string' && record.photo_url.indexOf('photos/') === 0) {
+                        const version = record.photo_version ? '?v=' + encodeURIComponent(record.photo_version) : '';
+                        photoHtml = `<img src="${esc(record.photo_url + version)}" alt="田間紀錄照片" class="photo" loading="lazy">`;
+                    }
+                    const notesHtml = record.notes && String(record.notes).trim() !== ''
+                        ? `<div class="notes">📝 備註：${esc(record.notes)}</div>`
+                        : '';
                     card.innerHTML = `
-                        <div class="date"><span>📅 ${record.date}</span><span class="field-name">📍 ${record.field_name || '未填寫田區'}</span></div>
-                        <div class="info-row"><span class="label">🌱 生長時期：</span> ${record.growth_stage || '未填寫'}</div>
-                        <div class="info-row"><span class="label">施作項目：</span>   
- ${workItemsHtml}</div>
-                        <div class="info-row materials"><span class="label">使用資材：</span>   
- ${materialsHtml}</div>
+                        <div class="date"><span>📅 ${esc(record.date)}</span><span class="field-name">📍 ${esc(record.field_name || '未填寫田區')}</span></div>
+                        <div class="info-row"><span class="label">🌱 生長時期：</span>${esc(record.growth_stage || '未填寫')}</div>
+                        <div class="info-row"><span class="label">施作項目：</span>${workItemsHtml}</div>
+                        <div class="info-row materials"><span class="label">使用資材：</span>${materialsHtml}</div>
                         ${notesHtml}
                         ${photoHtml}
                     `;
                     container.appendChild(card);
                 });
             } catch (error) {
-                container.innerHTML = `<div class="status" style="color: #d32f2f;">❌ 讀取資料失敗。  
-<span style="font-size: 16px; font-weight: normal; color: #666; margin-top: 10px; display: block;">(GitHub 網頁需要 1~2 分鐘生效，請稍後重新整理網頁)</span></div>`;
+                container.innerHTML = `<div class="status" style="color: #d32f2f;">❌ 讀取資料失敗。<span style="font-size: 18px; font-weight: normal; color: #555; margin-top: 10px; display: block;">(GitHub 網頁需要 1~2 分鐘生效，請稍後重新整理網頁)</span></div>`;
             }
         }
         window.onload = loadRecords;
